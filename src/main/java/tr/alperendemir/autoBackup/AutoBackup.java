@@ -148,20 +148,45 @@ public final class AutoBackup extends JavaPlugin {
     }
 
     private void zipDirectory(Path sourceDir, Path zipFilePath) throws IOException {
-        try (ZipOutputStream zipOutputStream = new ZipOutputStream(new FileOutputStream(zipFilePath.toFile()));
-             Stream<Path> paths = Files.walk(sourceDir)) {
-            paths.filter(path -> !Files.isDirectory(path)) // Skip directories
-                    .filter(path -> !path.getFileName().toString().equals("session.lock")) // Skip session.lock file
-                    .forEach(path -> {
-                        ZipEntry zipEntry = new ZipEntry(sourceDir.relativize(path).toString());
-                        try {
-                            zipOutputStream.putNextEntry(zipEntry);
-                            Files.copy(path, zipOutputStream);
-                            zipOutputStream.closeEntry();
-                        } catch (IOException e) {
-                            getLogger().severe("Error while zipping file: " + path + " - " + e.getMessage());
-                        }
-                    });
+        try (ZipOutputStream zipOutputStream = new ZipOutputStream(new FileOutputStream(zipFilePath.toFile()))) {
+
+            Files.walkFileTree(sourceDir, new SimpleFileVisitor<Path>() {
+
+                @Override
+                public FileVisitResult visitFile(Path file, java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
+                    // Skip directories and session.lock files
+                    if (file.getFileName().toString().equals("session.lock")) {
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    ZipEntry zipEntry = new ZipEntry(sourceDir.relativize(file).toString());
+
+                    try {
+                        zipOutputStream.putNextEntry(zipEntry);
+                        Files.copy(file, zipOutputStream);
+                        zipOutputStream.closeEntry();
+                    } catch (NoSuchFileException e) {
+                        // File disappeared during backup; skip it and continue
+                        getLogger().warning("Skipping file that disappeared during backup: " + file);
+                    } catch (IOException e) {
+                        // Propagate other I/O errors
+                        throw e;
+                    }
+
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException e) throws IOException {
+                    if (e instanceof NoSuchFileException) {
+                        // File disappeared during directory traversal; skip it and continue
+                        getLogger().warning("Skipping file that disappeared during traversal: " + file);
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    throw e;
+                }
+            });
         }
     }
 }

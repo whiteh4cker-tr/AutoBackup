@@ -46,7 +46,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT")
+    compileOnly("org.spigotmc:spigot-api:26.4-R0.1-SNAPSHOT")
     implementation("commons-net:commons-net:3.9.0")
     implementation('com.dropbox.core:dropbox-core-sdk:7.0.0') {
         exclude group: 'com.fasterxml.jackson.core', module: 'jackson-core'
