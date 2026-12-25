@@ -114,7 +114,9 @@ public final class AutoBackup extends JavaPlugin {
 
         // Upload to FTP if enabled
         if (ftpEnabled && ftpUploader != null) {
-            ftpUploader.uploadBackups(backupFiles);
+            if (!ftpUploader.uploadBackups(backupFiles)) {
+                getLogger().warning("One or more backups failed to upload to FTP.");
+            }
         }
 
         // Upload to Dropbox if enabled
